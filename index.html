@@ -1,0 +1,419 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>지구의 운동 시뮬레이터</title>
+<meta name="claude:search" content="지구의 자전과 일주운동, 지구의 공전과 연주운동을 직접 조작하며 관찰하는 과학 시뮬레이터입니다. 북극 위에서 본 지구와 서울에서 본 밤하늘을 나란히 보여 주고, 시간과 날짜를 돌리면 별과 태양이 움직입니다. 별 궤적, 방향별 하늘, 황도 12궁, 같은 시각 별자리 이동을 확인할 수 있는 중학교 과학 수업용 천체 시뮬레이션입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c1222;--panel:#141c33;--line:#26304f;--ink:#eef1fa;--mute:#a9b2cc;--sun:#ffc14d;--east:#ff7a5c;--sky:#79b0ff}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.band{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding-block:20px 8px}
+header .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0;font-weight:700}
+header p{margin:6px 0 0;color:var(--mute)}
+.tabs{display:flex;gap:6px;background:var(--panel);padding:5px;border-radius:14px}
+.tabs button{border:0;background:none;min-height:44px;padding:0 18px;border-radius:10px;cursor:pointer;font-weight:600;color:var(--mute)}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+</style>
+<header class="band"><div class="wrap">
+  <div><h1>지구의 운동 시뮬레이터</h1><p>시간과 날짜를 돌려 보며 지구의 움직임과 하늘의 변화를 연결해 보세요.</p></div>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab-rotation" aria-selected="true">자전과 일주운동</button>
+    <button role="tab" id="tab-orbit" aria-selected="false">공전과 연주운동</button>
+  </div>
+</div></header>
+
+<style>
+main{padding-block:12px 32px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.card h2{font-size:18px;margin:0;font-weight:700;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
+.card h2 small{font-size:14px;color:var(--mute);font-weight:400}
+canvas{width:100%;display:block;border-radius:12px;background:#08101f;touch-action:none}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{border:1px solid var(--line);background:#1b2544;min-height:44px;padding:0 14px;border-radius:10px;cursor:pointer;font-weight:600}
+.btn.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.btn.go{background:var(--sun);color:#221800;border-color:var(--sun);min-width:96px}
+.seg{display:flex;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:#1b2544;min-height:44px;min-width:48px;padding:0 10px;cursor:pointer;font-weight:600}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--ink);color:var(--bg)}
+label.chk{display:flex;gap:6px;align-items:center;min-height:44px;padding:0 6px;cursor:pointer;color:var(--mute)}
+label.chk input{width:20px;height:20px;accent-color:var(--sun)}
+.range{display:flex;gap:10px;align-items:center;width:100%}
+.range input{flex:1;accent-color:var(--sun);height:32px}
+.range b{min-width:7.5em;text-align:right;font-variant-numeric:tabular-nums}
+select{background:#1b2544;border:1px solid var(--line);border-radius:10px;min-height:44px;padding:0 10px}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.read div{background:#0f1730;border-radius:12px;padding:10px 12px}
+.read span{display:block;font-size:13px;color:var(--mute)}
+.read strong{font-size:20px;font-variant-numeric:tabular-nums}
+.read .s{color:var(--sun)}.read .e{color:var(--east)}.read .k{color:var(--sky)}
+.ask{margin-top:16px;background:var(--panel);border-radius:18px;padding:16px 18px}
+.ask h3{margin:0 0 6px;font-size:18px}
+.ask ol{margin:0;padding-left:1.3em;color:var(--mute)}
+.ask li+li{margin-top:4px}
+.note{color:var(--mute);font-size:14px;margin:14px 0 0}
+[hidden]{display:none!important}
+</style>
+<main class="band"><div class="wrap">
+
+<section id="m1">
+  <div class="grid">
+    <div class="card">
+      <h2>북극 위에서 본 지구 <small>지구는 시계 반대 방향으로 자전</small></h2>
+      <canvas id="c1"></canvas>
+      <div class="read">
+        <div><span>시각 (태양 기준)</span><strong id="r1t">21:00</strong></div>
+        <div><span>기록 시작 후</span><strong id="r1h" class="e">0.0시간</strong></div>
+        <div><span>별이 돈 각도</span><strong id="r1a" class="k">0°</strong></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>서울에서 본 하늘 <small id="r1sun">태양 고도</small></h2>
+      <canvas id="c2"></canvas>
+      <div class="ctrl">
+        <span style="color:var(--mute)">바라보는 방향</span>
+        <div class="seg" id="dir"><button data-a="0" class="on">북</button><button data-a="90">동</button><button data-a="180">남</button><button data-a="270">서</button></div>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <div class="ctrl">
+      <button class="btn go" id="p1">▶ 재생</button>
+      <div class="seg" id="sp1"><button data-v="0.5">느리게</button><button data-v="1.5" class="on">보통</button><button data-v="4">빠르게</button></div>
+      <button class="btn" id="clr1">궤적 지우기</button>
+      <label class="chk"><input type="checkbox" id="tr1" checked> 별 궤적</label>
+      <label class="chk"><input type="checkbox" id="ln1" checked> 별자리 선</label>
+      <label class="chk"><input type="checkbox" id="day1" checked> 낮에도 별 보기</label>
+    </div>
+    <div class="range"><span>시각</span><input type="range" id="t1" min="0" max="24" step="0.1" value="21"><b id="t1b">21:00</b></div>
+    <div class="range"><span>날짜</span><input type="range" id="d1" min="0" max="364" step="1"><b id="d1b"></b></div>
+  </div>
+  <div class="ask">
+    <h3>탐구 질문</h3>
+    <ol>
+      <li>북쪽 하늘을 보고 '궤적 지우기'를 누른 뒤 재생하세요. 1시간 동안 별은 몇 도 돌았나요? 왼쪽 지구는 몇 도 돌았나요?</li>
+      <li>동·남·서쪽 하늘로 바꿔 가며 별이 움직이는 방향을 각각 적어 보세요.</li>
+      <li>왼쪽 그림에서 '우리나라'가 밤에서 낮으로 넘어가는 순간, 오른쪽 하늘에서는 어떤 일이 일어나나요?</li>
+    </ol>
+  </div>
+</section>
+
+<section id="m2" hidden>
+  <div class="grid">
+    <div class="card">
+      <h2>북극 위에서 본 공전 <small>지구는 1년에 한 바퀴, 서 → 동</small></h2>
+      <canvas id="c3"></canvas>
+      <div class="read">
+        <div><span>태양이 있는 쪽 (볼 수 없음)</span><strong id="r2s" class="s">-</strong></div>
+        <div><span>한밤중 남쪽 하늘</span><strong id="r2m" class="k">-</strong></div>
+        <div><span>기준일부터</span><strong id="r2d" class="e">0일 · 0°</strong></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2 id="h4">밤 9시 남쪽 하늘 <small>흐린 별 = 기준일 위치</small></h2>
+      <canvas id="c4"></canvas>
+      <div class="ctrl">
+        <div class="seg" id="v2"><button data-v="night" class="on">같은 시각의 밤하늘</button><button data-v="ecl">황도 위의 태양</button></div>
+        <select id="hr2" aria-label="관측 시각"><option value="20">밤 8시</option><option value="21" selected>밤 9시</option><option value="22">밤 10시</option></select>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <div class="ctrl">
+      <button class="btn go" id="p2">▶ 재생</button>
+      <div class="seg" id="sp2"><button data-v="2">느리게</button><button data-v="8" class="on">보통</button><button data-v="25">빠르게</button></div>
+      <button class="btn" id="d1p">+1일</button>
+      <button class="btn" id="m1p">+1달</button>
+      <button class="btn" id="ref2">기준일 다시 정하기</button>
+      <label class="chk"><input type="checkbox" id="ln2" checked> 별자리 선</label>
+    </div>
+    <div class="range"><span>날짜</span><input type="range" id="d2" min="0" max="364" step="1"><b id="d2b"></b></div>
+  </div>
+  <div class="ask">
+    <h3>탐구 질문</h3>
+    <ol>
+      <li>'+1달'을 눌러 보세요. 같은 시각 남쪽 하늘의 별자리는 어느 방향으로 약 몇 도 옮겨 가나요?</li>
+      <li>'황도 위의 태양'에서 재생하세요. 태양은 별자리 사이를 어느 방향으로, 하루에 약 몇 도씩 움직이나요?</li>
+      <li>오늘 태양은 어느 별자리 쪽에 있나요? 그 별자리를 오늘 밤에 볼 수 없는 까닭을 왼쪽 그림으로 설명해 보세요.</li>
+    </ol>
+  </div>
+</section>
+
+<p class="note">서울(북위 37.5°)에서 본 하늘을 단순하게 계산한 모습입니다. 시각은 태양이 정남에 오는 때를 낮 12시로 잡았고, 별 위치와 별자리 선은 학습용 근사값입니다.</p>
+</div></main>
+
+<script>
+{
+const R = Math.PI / 180, LAT = 37.5 * R, EPS = 23.44 * R;
+const C = {sun: '#ffc14d', east: '#ff7a5c', sky: '#79b0ff', ink: '#eef1fa', mute: '#a9b2cc'};
+
+/* ---------- star catalogue: [RA hours, Dec deg, magnitude] ---------- */
+const CONS = [
+  {k: 'umi', n: '북극성', s: [[2.53, 89.26, 2.0]], l: []},
+  {k: 'uma', n: '북두칠성', s: [[11.06, 61.75, 1.8], [11.03, 56.38, 2.4], [11.9, 53.69, 2.4], [12.26, 57.03, 3.3], [12.9, 55.96, 1.8], [13.4, 54.93, 2.2], [13.79, 49.31, 1.9]], l: [[0, 1], [1, 2], [2, 3], [3, 0], [3, 4], [4, 5], [5, 6]]},
+  {k: 'cas', n: '카시오페이아', s: [[0.15, 59.15, 2.3], [0.68, 56.54, 2.2], [0.95, 60.72, 2.4], [1.43, 60.24, 2.7], [1.91, 63.67, 3.4]], l: [[0, 1], [1, 2], [2, 3], [3, 4]]},
+  {k: 'ori', n: '오리온', s: [[5.92, 7.41, 0.5], [5.42, 6.35, 1.6], [5.53, -0.3, 2.2], [5.6, -1.2, 1.7], [5.68, -1.94, 1.8], [5.24, -8.2, 0.1], [5.8, -9.67, 2.1]], l: [[0, 1], [1, 2], [0, 4], [2, 3], [3, 4], [2, 5], [4, 6]]},
+  {k: 'cma', n: '시리우스', s: [[6.75, -16.72, -1.4]], l: []},
+  {k: 'tri', n: '여름철 대삼각형', s: [[18.62, 38.78, 0.0], [19.85, 8.87, 0.8], [20.69, 45.28, 1.3]], l: [[0, 1], [1, 2], [2, 0]]},
+  {k: 'ari', z: 1, n: '양자리', s: [[2.12, 23.46, 2.0], [1.91, 20.81, 2.6], [1.89, 19.29, 3.9]], l: [[0, 1], [1, 2]]},
+  {k: 'tau', z: 1, n: '황소자리', s: [[4.6, 16.51, 0.9], [5.44, 28.61, 1.7], [3.79, 24.11, 2.9], [4.48, 19.18, 3.5], [4.33, 15.63, 3.6], [5.63, 21.14, 3.0]], l: [[4, 0], [0, 5], [4, 3], [3, 1], [4, 2]]},
+  {k: 'gem', z: 1, n: '쌍둥이자리', s: [[7.58, 31.89, 1.6], [7.76, 28.03, 1.1], [6.63, 16.4, 1.9], [6.73, 25.13, 3.0], [6.38, 22.51, 2.9], [7.34, 21.98, 3.5]], l: [[0, 3], [3, 4], [1, 5], [5, 2], [0, 1]]},
+  {k: 'cnc', z: 1, n: '게자리', s: [[8.97, 11.86, 4.2], [8.28, 9.19, 3.5], [8.74, 18.15, 3.9], [8.72, 21.47, 4.7], [8.78, 28.76, 4.0]], l: [[0, 2], [1, 2], [2, 3], [3, 4]]},
+  {k: 'leo', z: 1, n: '사자자리', s: [[10.14, 11.97, 1.4], [11.82, 14.57, 2.1], [10.33, 19.84, 2.0], [11.24, 20.52, 2.6], [11.24, 15.43, 3.3], [10.12, 16.76, 3.5], [10.28, 23.42, 3.4], [9.88, 26.0, 3.0]], l: [[0, 5], [5, 2], [2, 6], [6, 7], [2, 3], [3, 1], [1, 4], [4, 0]]},
+  {k: 'vir', z: 1, n: '처녀자리', s: [[13.42, -11.16, 1.0], [12.69, -1.45, 2.7], [13.04, 10.96, 2.8], [11.84, 1.76, 3.6], [12.93, 3.4, 3.4], [13.58, -0.6, 3.4]], l: [[3, 1], [1, 4], [4, 2], [1, 0], [4, 5], [5, 0]]},
+  {k: 'lib', z: 1, n: '천칭자리', s: [[14.85, -16.04, 2.8], [15.28, -9.38, 2.6], [15.07, -25.28, 3.3], [15.59, -14.79, 3.9]], l: [[0, 1], [1, 3], [3, 0], [0, 2]]},
+  {k: 'sco', z: 1, n: '전갈자리', s: [[16.49, -26.43, 1.0], [16.01, -22.62, 2.3], [16.09, -19.81, 2.6], [15.98, -26.11, 2.9], [16.84, -34.29, 2.3], [16.86, -38.05, 3.0], [17.71, -39.03, 2.4], [17.56, -37.1, 1.6]], l: [[2, 1], [1, 3], [1, 0], [0, 4], [4, 5], [5, 6], [6, 7]]},
+  {k: 'sgr', z: 1, n: '궁수자리', s: [[18.4, -34.38, 1.8], [18.92, -26.3, 2.0], [19.04, -29.88, 2.6], [18.35, -29.83, 2.7], [18.47, -25.42, 2.8], [18.76, -26.99, 3.2], [18.1, -30.42, 3.0]], l: [[6, 3], [3, 0], [0, 2], [2, 1], [1, 5], [5, 4], [4, 3], [5, 2]]},
+  {k: 'cap', z: 1, n: '염소자리', s: [[21.78, -16.13, 2.9], [20.35, -14.78, 3.1], [20.3, -12.51, 3.6], [21.67, -16.66, 3.7], [21.1, -17.23, 4.1], [20.86, -26.92, 4.1]], l: [[2, 1], [1, 5], [5, 0], [0, 3], [3, 4], [4, 1]]},
+  {k: 'aqr', z: 1, n: '물병자리', s: [[21.53, -5.57, 2.9], [22.1, -0.32, 3.0], [22.91, -15.82, 3.3], [22.36, -1.39, 3.8], [22.59, -0.12, 4.0], [22.88, -7.58, 3.7]], l: [[0, 1], [1, 3], [3, 4], [3, 5], [5, 2]]},
+  {k: 'psc', z: 1, n: '물고기자리', s: [[2.03, 2.76, 3.8], [1.52, 15.35, 3.6], [23.29, 3.28, 3.7], [23.99, 6.86, 4.0], [23.67, 5.63, 4.1], [1.05, 7.89, 4.3], [0.81, 7.59, 4.4]], l: [[2, 4], [4, 3], [3, 6], [6, 5], [5, 0], [0, 1]]}
+];
+/* sun's constellation by ecliptic longitude (Ophiuchus folded into Scorpius, as in the 12 signs) */
+const ZR = [[29, 'psc'], [53.4, 'ari'], [90.4, 'tau'], [118.2, 'gem'], [138.1, 'cnc'], [174.2, 'leo'], [218, 'vir'], [241, 'lib'], [266.3, 'sco'], [299.7, 'sgr'], [327.5, 'cap'], [351.6, 'aqr'], [360, 'psc']];
+const NAME = Object.fromEntries(CONS.map(c => [c.k, c.n]));
+const zodOf = lam => { lam = ((lam % 360) + 360) % 360; for (const [e, k] of ZR) if (lam < e) return NAME[k]; return NAME.psc; };
+
+const toLam = (ra, de) => { const a = ra * 15 * R, d = de * R; return (Math.atan2(Math.sin(a) * Math.cos(EPS) + Math.tan(d) * Math.sin(EPS), Math.cos(a)) / R + 360) % 360; };
+const toBeta = (ra, de) => { const a = ra * 15 * R, d = de * R; return Math.asin(Math.sin(d) * Math.cos(EPS) - Math.cos(d) * Math.sin(EPS) * Math.sin(a)) / R; };
+
+const STARS = [];
+for (const c of CONS) { c.i = c.s.map(([ra, de, m]) => { STARS.push({ra: ra * 15, de, m, c, lam: toLam(ra, de), be: toBeta(ra, de)}); return STARS.length - 1; }); }
+let seed = 12345; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+for (let i = 0; i < 260; i++) STARS.push({ra: rnd() * 360, de: Math.asin(2 * rnd() - 1) / R, m: 3.9 + rnd() * 1.6, c: null});
+for (const c of CONS) if (c.z) { let x = 0, y = 0; for (const i of c.i) { x += Math.cos(STARS[i].lam * R); y += Math.sin(STARS[i].lam * R); } c.lam = (Math.atan2(y, x) / R + 360) % 360; }
+const ZOD = CONS.filter(c => c.z);
+
+/* ---------- astronomy ---------- */
+const sunLam = doy => (((doy - 79.3) * 360 / 365.2422) % 360 + 360) % 360;
+const sunEq = doy => { const l = sunLam(doy) * R; return {ra: (Math.atan2(Math.cos(EPS) * Math.sin(l), Math.cos(l)) / R + 360) % 360, de: Math.asin(Math.sin(EPS) * Math.sin(l)) / R}; };
+const lstOf = (doy, hour) => sunEq(doy).ra + 15 * (hour - 12);
+function hor(ra, de, lst) {
+  const H = (lst - ra) * R, d = de * R;
+  return [-Math.cos(d) * Math.sin(H), Math.sin(d) * Math.cos(LAT) - Math.cos(d) * Math.cos(H) * Math.sin(LAT), Math.sin(d) * Math.sin(LAT) + Math.cos(d) * Math.cos(H) * Math.cos(LAT)];
+}
+const doyDate = d => { const t = new Date(2026, 0, 1 + Math.round(d)); return `${t.getMonth() + 1}월 ${t.getDate()}일`; };
+const today = (() => { const n = new Date(); return Math.min(364, Math.round((new Date(n.getFullYear(), n.getMonth(), n.getDate()) - new Date(n.getFullYear(), 0, 1)) / 864e5)); })();
+const hhmm = h => { h = ((h % 24) + 24) % 24; const m = Math.round(h * 60) % 1440; return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; };
+const mix = (a, b, t) => a.map((v, i) => Math.round(v + (b[i] - v) * t));
+const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+
+/* ---------- canvas helpers ---------- */
+const $ = id => document.getElementById(id);
+function setup(cv, ratio) {
+  const o = {cv, x: cv.getContext('2d'), w: 0, h: 0};
+  const fit = () => { const w = cv.clientWidth, h = Math.round(w * ratio), d = devicePixelRatio || 1; cv.style.height = h + 'px'; cv.width = w * d; cv.height = h * d; o.x.setTransform(d, 0, 0, d, 0, 0); o.w = w; o.h = h; dirty = true; };
+  new ResizeObserver(fit).observe(cv); fit(); return o;
+}
+let dirty = true;
+function txt(x, s, px, py, size, col, al = 'center', bold = true) { x.font = `${bold ? 700 : 400} ${size}px "IBM Plex Sans KR", sans-serif`; x.fillStyle = col; x.textAlign = al; x.textBaseline = 'middle'; x.fillText(s, px, py); }
+function arrow(x, x1, y1, x2, y2, col, w = 2.5, hs = 10) {
+  const a = Math.atan2(y2 - y1, x2 - x1); x.strokeStyle = x.fillStyle = col; x.lineWidth = w;
+  x.beginPath(); x.moveTo(x1, y1); x.lineTo(x2 - Math.cos(a) * hs * 0.6, y2 - Math.sin(a) * hs * 0.6); x.stroke();
+  x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - hs * Math.cos(a - 0.45), y2 - hs * Math.sin(a - 0.45)); x.lineTo(x2 - hs * Math.cos(a + 0.45), y2 - hs * Math.sin(a + 0.45)); x.fill();
+}
+function sunDisc(x, px, py, r) {
+  const g = x.createRadialGradient(px, py, r * 0.3, px, py, r * 2.6); g.addColorStop(0, 'rgba(255,193,77,.55)'); g.addColorStop(1, 'rgba(255,193,77,0)');
+  x.fillStyle = g; x.beginPath(); x.arc(px, py, r * 2.6, 0, 7); x.fill();
+  x.fillStyle = C.sun; x.beginPath(); x.arc(px, py, r, 0, 7); x.fill();
+}
+
+/* ---------- sky renderer (stereographic view from Seoul) ---------- */
+const DIRS = ['북', '북동', '동', '남동', '남', '남서', '서', '북서'];
+function drawSky(o, p) {
+  const {x, w, h} = o, A = p.az * R, c = 33 * R;
+  const f = [Math.sin(A) * Math.cos(c), Math.cos(A) * Math.cos(c), Math.sin(c)], r = [Math.cos(A), -Math.sin(A), 0], u = [-Math.sin(A) * Math.sin(c), -Math.cos(A) * Math.sin(c), Math.cos(c)];
+  const S = (w / 2) / 1.2, cx = w / 2, cy = h - 0.6 * S - 34;
+  const P = v => { const z = v[0] * f[0] + v[1] * f[1] + v[2] * f[2]; if (z < -0.25) return null; const k = 2 / (1 + z); return [cx + (v[0] * r[0] + v[1] * r[1]) * k * S, cy - (v[0] * u[0] + v[1] * u[1] + v[2] * u[2]) * k * S]; };
+  const se = sunEq(p.doy), sv = hor(se.ra, se.de, p.lst), salt = Math.asin(sv[2]) / R;
+  const day = cl((salt + 12) / 18);
+  x.fillStyle = `rgb(${mix([8, 14, 34], [74, 136, 206], day)})`; x.fillRect(0, 0, w, h);
+  const sa = 1 - day * (p.dayStars ? 0.45 : 1);
+  if (p.ghost != null && sa > 0) for (const s of STARS) { const q = P(hor(s.ra, s.de, p.ghost)); if (!q) continue; x.fillStyle = `rgba(160,190,255,${0.35 * sa})`; x.beginPath(); x.arc(q[0], q[1], Math.max(0.8, 2.6 - 0.45 * s.m), 0, 7); x.fill(); }
+  if (p.trail && sa > 0) {
+    x.lineWidth = 1.1;
+    for (const s of STARS) {
+      x.strokeStyle = `rgba(190,210,255,${(s.c ? 0.55 : 0.28) * sa})`; x.beginPath(); let pen = false;
+      for (let k = 0; k <= 48; k++) { const q = P(hor(s.ra, s.de, p.trail[0] + (p.trail[1] - p.trail[0]) * k / 48)); if (!q) { pen = false; continue; } pen ? x.lineTo(q[0], q[1]) : x.moveTo(q[0], q[1]); pen = true; }
+      x.stroke();
+    }
+  }
+  const pos = STARS.map(s => P(hor(s.ra, s.de, p.lst)));
+  if (p.ghost != null && sa > 0) STARS.forEach((s, i) => { if (!s.c || s.m > 2.2) return; const g = P(hor(s.ra, s.de, p.ghost)), q = pos[i]; if (g && q && Math.hypot(q[0] - g[0], q[1] - g[1]) > 14) arrow(x, g[0], g[1], q[0], q[1], `rgba(255,122,92,${0.8 * sa})`, 1.6, 8); });
+  if (p.lines && sa > 0) { x.strokeStyle = `rgba(121,176,255,${0.45 * sa})`; x.lineWidth = 1.2; for (const c of CONS) for (const [a, b] of c.l) { const q1 = pos[c.i[a]], q2 = pos[c.i[b]]; if (q1 && q2 && Math.hypot(q1[0] - q2[0], q1[1] - q2[1]) < w * 0.6) { x.beginPath(); x.moveTo(...q1); x.lineTo(...q2); x.stroke(); } } }
+  STARS.forEach((s, i) => { const q = pos[i]; if (!q) return; x.fillStyle = `rgba(255,255,255,${(s.c ? 1 : 0.7) * sa})`; x.beginPath(); x.arc(q[0], q[1], Math.max(0.8, 3.3 - 0.55 * s.m), 0, 7); x.fill(); });
+  if (p.lines && sa > 0) for (const c of CONS) { let mx = 0, my = 0, n = 0; for (const i of c.i) if (pos[i]) { mx += pos[i][0]; my += pos[i][1]; n++; } if (n === c.i.length && my / n < cy) txt(x, c.n, mx / n, my / n + (c.k === 'umi' ? 18 : -22), 13, `rgba(238,241,250,${0.85 * sa})`); }
+  const sp = P(sv); if (sp) sunDisc(x, sp[0], sp[1], 13);
+  // ground
+  x.fillStyle = `rgb(${mix([14, 20, 16], [44, 70, 44], day)})`; x.beginPath(); let first = true;
+  for (let a = -120; a <= 120; a += 3) { const az = (p.az + a) * R, q = P([Math.sin(az), Math.cos(az), 0]); if (!q) continue; first ? x.moveTo(q[0], q[1]) : x.lineTo(q[0], q[1]); first = false; }
+  x.lineTo(w + 10, h + 10); x.lineTo(-10, h + 10); x.closePath(); x.fill();
+  DIRS.forEach((d, i) => { const az = i * 45 * R, q = P([Math.sin(az), Math.cos(az), 0]); if (q && q[0] > 16 && q[0] < w - 16) txt(x, d, q[0], q[1] + 18, d.length > 1 ? 13 : 17, i % 2 ? C.mute : C.ink); });
+  return salt;
+}
+
+/* ---------- mode 1: rotation ---------- */
+const o1 = setup($('c1'), 0.78), o2 = setup($('c2'), 0.78);
+const s1 = {t: 21, doy: today, play: false, sp: 1.5, az: 0, t0: 21, trail: true, lines: true, day: true};
+const LAND = [[0.3, 0.55, 0.26, 0.17], [1.6, 0.45, 0.34, 0.2], [2.6, 0.6, 0.23, 0.15], [3.9, 0.5, 0.3, 0.17], [5.1, 0.65, 0.2, 0.13]];
+function drawTop() {
+  const {x, w, h} = o1, cx = w * 0.56, cy = h * 0.5, Rr = Math.min(w, h) * 0.3;
+  x.fillStyle = '#08101f'; x.fillRect(0, 0, w, h);
+  sunDisc(x, -h * 0.12, cy, h * 0.26); txt(x, '태양', w * 0.07, cy + h * 0.36, 15, C.sun);
+  x.strokeStyle = 'rgba(255,193,77,.25)'; x.lineWidth = 1.5;
+  for (let k = -3; k <= 3; k++) { x.beginPath(); x.moveTo(h * 0.18, cy + k * Rr * 0.32); x.lineTo(cx - Rr - 12, cy + k * Rr * 0.32); x.stroke(); }
+  const th = (180 + 15 * (s1.t - 12)) * R;
+  x.save(); x.beginPath(); x.arc(cx, cy, Rr, 0, 7); x.clip();
+  x.fillStyle = '#2a6fd1'; x.fillRect(cx - Rr, cy - Rr, 2 * Rr, 2 * Rr);
+  for (const [a, rf, rw, rh] of LAND) { const px = cx + Rr * rf * Math.cos(a + th), py = cy - Rr * rf * Math.sin(a + th); x.save(); x.translate(px, py); x.rotate(-(a + th)); x.scale(rw * Rr, rh * Rr); x.beginPath(); x.arc(0, 0, 1, 0, 7); x.restore(); x.fillStyle = '#4c9e5a'; x.fill(); }
+  x.fillStyle = 'rgba(2,6,20,.62)'; x.fillRect(cx, cy - Rr, Rr, 2 * Rr); x.restore();
+  x.strokeStyle = 'rgba(255,255,255,.5)'; x.lineWidth = 1.5; x.beginPath(); x.arc(cx, cy, Rr, 0, 7); x.stroke();
+  txt(x, '낮', cx - Rr * 0.5, cy + Rr * 0.78, 16, C.sun); txt(x, '밤', cx + Rr * 0.5, cy + Rr * 0.78, 16, C.mute);
+  x.fillStyle = '#fff'; x.beginPath(); x.arc(cx, cy, 4, 0, 7); x.fill(); txt(x, '북극', cx, cy + 18, 13, C.ink);
+  // rotation arrow
+  const ar = Rr + 26; x.strokeStyle = C.east; x.lineWidth = 3; x.beginPath(); x.arc(cx, cy, ar, -20 * R, -70 * R, true); x.stroke();
+  const ea = 75 * R; arrow(x, cx + ar * Math.cos(66 * R), cy - ar * Math.sin(66 * R), cx + ar * Math.cos(ea), cy - ar * Math.sin(ea), C.east, 3, 12);
+  txt(x, '자전 방향', cx + ar * 0.95, cy - ar * 0.75, 14, C.east);
+  // observer
+  const ox = cx + Rr * Math.cos(th), oy = cy - Rr * Math.sin(th), tx = -Math.sin(th), ty = -Math.cos(th), nx = Math.cos(th), ny = -Math.sin(th), L = Rr * 0.32;
+  arrow(x, ox, oy, ox + tx * L, oy + ty * L, C.east, 2.5, 9); arrow(x, ox, oy, ox - tx * L, oy - ty * L, C.mute, 2.5, 9);
+  txt(x, '동', ox + tx * (L + 13), oy + ty * (L + 13), 14, C.east); txt(x, '서', ox - tx * (L + 13), oy - ty * (L + 13), 14, C.mute);
+  // facing direction (north = toward pole, south = outward)
+  const fd = {0: [-nx, -ny], 90: [tx, ty], 180: [nx, ny], 270: [-tx, -ty]}[s1.az];
+  x.setLineDash([4, 4]); arrow(x, ox, oy, ox + fd[0] * L * 1.45, oy + fd[1] * L * 1.45, C.sky, 2, 9); x.setLineDash([]);
+  x.fillStyle = C.east; x.beginPath(); x.arc(ox, oy, 6, 0, 7); x.fill();
+  txt(x, '우리나라', ox + nx * 46, oy + ny * 46 + (Math.abs(ny) < 0.5 ? -14 : 0), 13, C.ink);
+  txt(x, '파란 점선 = 바라보는 방향', 12, h - 16, 13, C.sky, 'left', false);
+}
+function draw1() {
+  drawTop();
+  const lst = lstOf(s1.doy, s1.t), from = Math.max(s1.t0, s1.t - 24);
+  const salt = drawSky(o2, {az: s1.az, lst, doy: s1.doy, dayStars: s1.day, lines: s1.lines, trail: s1.trail && s1.t - from > 0.02 ? [lstOf(s1.doy, from), lst] : null});
+  const dh = s1.t - s1.t0;
+  $('r1t').textContent = hhmm(s1.t); $('r1h').textContent = dh.toFixed(1) + '시간'; $('r1a').textContent = Math.round(dh * 15) + '°';
+  $('r1sun').textContent = salt > 0 ? `낮 · 태양 고도 ${Math.round(salt)}°` : '밤 · 태양이 지평선 아래';
+  $('t1').value = (((s1.t % 24) + 24) % 24).toFixed(1); $('t1b').textContent = hhmm(s1.t); $('d1').value = s1.doy; $('d1b').textContent = doyDate(s1.doy);
+}
+
+/* ---------- mode 2: orbit ---------- */
+const o3 = setup($('c3'), 0.9), o4 = setup($('c4'), 0.9);
+const s2 = {doy: today, ref: today, play: false, sp: 8, view: 'night', hr: 21, lines: true, acc: 0};
+function drawOrbit() {
+  const {x, w, h} = o3, cx = w / 2, cy = h / 2, Rz = Math.min(w, h) * 0.39, Ro = Rz * 0.56;
+  x.fillStyle = '#08101f'; x.fillRect(0, 0, w, h);
+  const ls = sunLam(s2.doy), le = ls + 180, sc = zodOf(ls), mc = zodOf(le);
+  const pt = (r, l) => [cx + r * Math.cos(l * R), cy - r * Math.sin(l * R)];
+  x.strokeStyle = 'rgba(255,255,255,.1)'; x.lineWidth = 26; x.beginPath(); x.arc(cx, cy, Rz, 0, 7); x.stroke();
+  for (const c of ZOD) { const [px, py] = pt(Rz, c.lam), hit = c.n === sc ? C.sun : c.n === mc ? C.sky : null; txt(x, c.n.replace('자리', ''), px, py, hit ? 15 : 13, hit || C.mute, 'center', !!hit); }
+  x.setLineDash([5, 6]); x.strokeStyle = 'rgba(255,255,255,.28)'; x.lineWidth = 1.2; x.beginPath(); x.arc(cx, cy, Ro, 0, 7); x.stroke(); x.setLineDash([]);
+  for (let m = 0; m < 12; m++) { const d = Math.round((new Date(2026, m, 1) - new Date(2026, 0, 1)) / 864e5), [px, py] = pt(Ro - 18, sunLam(d) + 180); txt(x, (m + 1) + '월', px, py, 13, 'rgba(169,178,204,.8)', 'center', false); }
+  const [ex, ey] = pt(Ro, le), [zs, zsy] = pt(Rz - 18, ls), [zm, zmy] = pt(Rz - 18, le);
+  x.setLineDash([6, 5]); x.lineWidth = 2;
+  x.strokeStyle = C.sun; x.beginPath(); x.moveTo(ex, ey); x.lineTo(zs, zsy); x.stroke();
+  x.strokeStyle = C.sky; x.beginPath(); x.moveTo(ex, ey); x.lineTo(zm, zmy); x.stroke(); x.setLineDash([]);
+  sunDisc(x, cx, cy, Rz * 0.09);
+  const a1 = (le + 14) * R, a2 = (le + 34) * R, ra = Ro + 16;
+  x.strokeStyle = C.east; x.lineWidth = 3; x.beginPath(); x.arc(cx, cy, ra, -a1, -a2 + 0.06, true); x.stroke();
+  arrow(x, cx + ra * Math.cos(a2 - 0.08), cy - ra * Math.sin(a2 - 0.08), cx + ra * Math.cos(a2), cy - ra * Math.sin(a2), C.east, 3, 11);
+  const er = Math.max(9, Rz * 0.05); x.fillStyle = '#2a6fd1'; x.beginPath(); x.arc(ex, ey, er, 0, 7); x.fill();
+  x.fillStyle = 'rgba(2,6,20,.7)'; x.beginPath(); x.arc(ex, ey, er, -(le * R) - Math.PI / 2, -(le * R) + Math.PI / 2); x.fill();
+  txt(x, '지구', ex + (ex - cx) * 0.22, ey + (ey - cy) * 0.22, 14, C.ink);
+}
+function drawEcl() {
+  const {x, w, h} = o4, pad = 24, cy = h * 0.47, ky = Math.min(h / 70, (w - 2 * pad) / 360 * 2.2);
+  x.fillStyle = '#0a1330'; x.fillRect(0, 0, w, h);
+  const X = l => w - pad - (((l % 360) + 360) % 360) / 360 * (w - 2 * pad);
+  x.strokeStyle = 'rgba(255,193,77,.35)'; x.lineWidth = 1.5; x.beginPath(); x.moveTo(pad, cy); x.lineTo(w - pad, cy); x.stroke();
+  txt(x, '← 동', pad + 22, 24, 15, C.ink); txt(x, '서 →', w - pad - 22, 24, 15, C.ink); txt(x, '황도', w / 2, 24, 15, C.sun);
+  const ls = sunLam(s2.doy), sc = zodOf(ls);
+  for (const c of ZOD) {
+    const pts = c.i.map(i => [X(STARS[i].lam), cy - STARS[i].be * ky]);
+    if (s2.lines) { x.strokeStyle = 'rgba(121,176,255,.45)'; x.lineWidth = 1.2; for (const [a, b] of c.l) if (Math.abs(pts[a][0] - pts[b][0]) < w / 2) { x.beginPath(); x.moveTo(...pts[a]); x.lineTo(...pts[b]); x.stroke(); } }
+    c.i.forEach((i, j) => { x.fillStyle = '#fff'; x.beginPath(); x.arc(pts[j][0], pts[j][1], Math.max(1, 3.2 - 0.5 * STARS[i].m), 0, 7); x.fill(); });
+    txt(x, c.n.replace('자리', ''), X(c.lam), cy + 62 + (ZOD.indexOf(c) % 2) * 22, 13, c.n === sc ? C.sun : C.mute, 'center', c.n === sc);
+  }
+  const n = ((s2.doy - s2.ref) % 365 + 365) % 365;
+  x.strokeStyle = 'rgba(255,193,77,.75)'; x.lineWidth = 4; x.beginPath();
+  for (let k = 0; k <= n; k++) { const px = X(sunLam(s2.ref + k)); k && Math.abs(px - X(sunLam(s2.ref + k - 1))) < w / 2 ? x.lineTo(px, cy) : x.moveTo(px, cy); }
+  x.stroke();
+  sunDisc(x, X(ls), cy, 12);
+  txt(x, '하루 약 1°씩 서 → 동, 1년 뒤 제자리로', w / 2, cy + 140, 14, C.mute, 'center', false);
+  txt(x, `태양은 지금 ${sc} 쪽`, cl(X(ls), 110, w - 110), cy - 40, 15, C.sun);
+}
+function draw2() {
+  drawOrbit();
+  if (s2.view === 'night') drawSky(o4, {az: 180, lst: lstOf(s2.doy, s2.hr), doy: s2.doy, dayStars: false, lines: s2.lines, ghost: s2.doy !== s2.ref ? lstOf(s2.ref, s2.hr) : null});
+  else drawEcl();
+  const n = ((s2.doy - s2.ref) % 365 + 365) % 365, ls = sunLam(s2.doy);
+  $('r2s').textContent = zodOf(ls); $('r2m').textContent = zodOf(ls + 180); $('r2d').textContent = `${n}일 · 약 ${Math.round(n * 0.9856)}°`;
+  $('h4').firstChild.textContent = s2.view === 'night' ? `${{20: '밤 8시', 21: '밤 9시', 22: '밤 10시'}[s2.hr]} 남쪽 하늘 ` : '별자리 사이를 움직이는 태양 ';
+  $('h4').querySelector('small').textContent = s2.view === 'night' ? `흐린 별 = 기준일(${doyDate(s2.ref)}) 위치` : `노란 선 = 기준일(${doyDate(s2.ref)})부터 태양이 지나온 길`;
+  $('hr2').hidden = s2.view !== 'night';
+  $('d2').value = s2.doy; $('d2b').textContent = doyDate(s2.doy);
+}
+
+/* ---------- controls ---------- */
+function seg(id, fn) { $(id).addEventListener('click', e => { const b = e.target.closest('button'); if (!b) return; for (const k of $(id).children) k.classList.toggle('on', k === b); fn(b.dataset); dirty = true; }); }
+seg('dir', d => s1.az = +d.a);
+seg('sp1', d => s1.sp = +d.v);
+seg('sp2', d => s2.sp = +d.v);
+seg('v2', d => s2.view = d.v);
+const playBtn = (b, on) => b.textContent = on ? '❚❚ 멈춤' : '▶ 재생';
+$('p1').onclick = () => { s1.play = !s1.play; playBtn($('p1'), s1.play); };
+$('p2').onclick = () => { s2.play = !s2.play; playBtn($('p2'), s2.play); };
+$('clr1').onclick = () => { s1.t0 = s1.t; dirty = true; };
+$('t1').oninput = e => { s1.t = s1.t0 = +e.target.value; dirty = true; };
+$('d1').oninput = e => { s1.doy = +e.target.value; s1.t0 = s1.t; dirty = true; };
+$('tr1').onchange = e => { s1.trail = e.target.checked; dirty = true; };
+$('ln1').onchange = e => { s1.lines = e.target.checked; dirty = true; };
+$('day1').onchange = e => { s1.day = e.target.checked; dirty = true; };
+$('ln2').onchange = e => { s2.lines = e.target.checked; dirty = true; };
+$('hr2').onchange = e => { s2.hr = +e.target.value; dirty = true; };
+$('d2').oninput = e => { s2.doy = +e.target.value; dirty = true; };
+$('d1p').onclick = () => { s2.doy = (s2.doy + 1) % 365; dirty = true; };
+$('m1p').onclick = () => { s2.doy = (s2.doy + 30) % 365; dirty = true; };
+$('ref2').onclick = () => { s2.ref = s2.doy; dirty = true; };
+
+/* ---------- tabs via hash ---------- */
+function route() {
+  const m = location.hash === '#orbit' ? 'orbit' : 'rotation';
+  $('m1').hidden = m !== 'rotation'; $('m2').hidden = m !== 'orbit';
+  $('tab-rotation').setAttribute('aria-selected', m === 'rotation'); $('tab-orbit').setAttribute('aria-selected', m === 'orbit');
+  dirty = true;
+}
+$('tab-rotation').onclick = () => { location.hash = 'rotation'; };
+$('tab-orbit').onclick = () => { location.hash = 'orbit'; };
+addEventListener('hashchange', route); route();
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (s1.play && !$('m1').hidden) { s1.t += dt * s1.sp; dirty = true; }
+  if (s2.play && !$('m2').hidden) { s2.acc += dt * s2.sp; const k = Math.floor(s2.acc); if (k) { s2.acc -= k; s2.doy = (s2.doy + k) % 365; dirty = true; } }
+  if (dirty) { dirty = false; if (!$('m1').hidden) draw1(); else draw2(); }
+  requestAnimationFrame(loop);
+}
+document.fonts && document.fonts.ready.then(() => dirty = true);
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
