@@ -1,0 +1,408 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>달의 운동 시뮬레이터</title>
+<meta name="claude:search" content="달의 위상 변화와 일식, 월식을 직접 조작하며 관찰하는 과학 시뮬레이터입니다. 위에서 본 달의 공전 궤도에서 달을 끌어 옮기면 우리나라에서 본 달의 모양과 보이는 시각이 바뀌고, 옆에서 본 태양·달·지구 배열에서 달의 위치를 바꾸며 개기일식, 부분일식, 개기월식을 확인합니다. 중학교 과학 수업용 천체 시뮬레이션입니다.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--bg:#0c1222;--panel:#141c33;--line:#26304f;--ink:#eef1fa;--mute:#a9b2cc;--sun:#ffc14d;--east:#ff7a5c;--sky:#79b0ff;--moon:#efeadb}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:var(--bg);color:var(--ink);font:16px/1.55 "IBM Plex Sans KR","Apple SD Gothic Neo","Malgun Gothic",sans-serif;overflow-x:clip}
+button,select,input{font:inherit;color:inherit}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:3px solid var(--sky);outline-offset:2px}
+.band{padding-left:max(4vw,16px);padding-right:max(4vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+header{padding-block:20px 8px}
+header .wrap{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:12px 24px}
+h1{font-size:clamp(28px,4vw,44px);line-height:1.05;margin:0;font-weight:700}
+header p{margin:6px 0 0;color:var(--mute)}
+.tabs{display:flex;gap:6px;background:var(--panel);padding:5px;border-radius:14px}
+.tabs button{border:0;background:none;min-height:44px;padding:0 18px;border-radius:10px;cursor:pointer;font-weight:600;color:var(--mute)}
+.tabs button[aria-selected=true]{background:var(--ink);color:var(--bg)}
+</style>
+<header class="band"><div class="wrap">
+  <div><h1>달의 운동 시뮬레이터</h1><p>달을 직접 옮겨 보며 모양이 바뀌는 까닭과 일식·월식이 일어나는 조건을 찾아보세요.</p></div>
+  <div class="tabs" role="tablist">
+    <button role="tab" id="tab-phase" aria-selected="true">달의 위상 변화</button>
+    <button role="tab" id="tab-eclipse" aria-selected="false">일식과 월식</button>
+  </div>
+</div></header>
+
+<style>
+main{padding-block:12px 32px}
+.grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:16px}
+@media(max-width:860px){.grid{grid-template-columns:minmax(0,1fr)}}
+.card{background:var(--panel);border-radius:18px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.card h2{font-size:18px;margin:0;font-weight:700;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;align-items:center}
+.card h2 small{font-size:14px;color:var(--mute);font-weight:400}
+canvas{width:100%;display:block;border-radius:12px;background:#08101f;touch-action:none}
+#c1{cursor:grab}
+.ctrl{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.btn{border:1px solid var(--line);background:#1b2544;min-height:44px;padding:0 14px;border-radius:10px;cursor:pointer;font-weight:600}
+.btn.go{background:var(--sun);color:#221800;border-color:var(--sun);min-width:96px}
+.seg{display:flex;flex-wrap:wrap;border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.seg button{border:0;background:#1b2544;min-height:44px;min-width:48px;padding:0 12px;cursor:pointer;font-weight:600}
+.seg button+button{border-left:1px solid var(--line)}
+.seg button.on{background:var(--ink);color:var(--bg)}
+label.chk{display:flex;gap:6px;align-items:center;min-height:44px;padding:0 6px;cursor:pointer;color:var(--mute)}
+label.chk input{width:20px;height:20px;accent-color:var(--sun)}
+.range{display:flex;gap:10px;align-items:center;width:100%}
+.range span{min-width:5.5em}
+.range input{flex:1;accent-color:var(--sun);height:32px}
+.range b{min-width:6em;text-align:right;font-variant-numeric:tabular-nums}
+.read{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:8px}
+.read div{background:#0f1730;border-radius:12px;padding:10px 12px}
+.read span{display:block;font-size:13px;color:var(--mute)}
+.read strong{font-size:20px;font-variant-numeric:tabular-nums}
+.read .s{color:var(--sun)}.read .e{color:var(--east)}.read .k{color:var(--sky)}
+.tip{background:#0f1730;border-radius:12px;padding:12px 14px;color:var(--mute)}
+.tip b{color:var(--ink)}
+.ask{margin-top:16px;background:var(--panel);border-radius:18px;padding:16px 18px}
+.ask h3{margin:0 0 6px;font-size:18px}
+.ask ol{margin:0;padding-left:1.3em;color:var(--mute)}
+.ask li+li{margin-top:4px}
+.note{color:var(--mute);font-size:14px;margin:14px 0 0}
+[hidden]{display:none!important}
+</style>
+<main class="band"><div class="wrap">
+
+<section id="m1">
+  <div class="grid">
+    <div class="card">
+      <h2>북극 위에서 본 달의 공전 <small>달을 손가락으로 끌어 옮겨 보세요</small></h2>
+      <canvas id="c1"></canvas>
+      <div class="ctrl">
+        <label class="chk"><input type="checkbox" id="face" checked> 지구를 향한 쪽 표시</label>
+        <label class="chk"><input type="checkbox" id="clock" checked> 지구 위 시각 표시</label>
+      </div>
+    </div>
+    <div class="card">
+      <h2>우리나라에서 본 달 <small id="sub1">북반구에서 본 모습</small></h2>
+      <canvas id="c2"></canvas>
+      <div class="read">
+        <div><span>달의 모양</span><strong id="r1n" class="s">-</strong></div>
+        <div><span>삭에서 지난 날</span><strong id="r1d">-</strong></div>
+        <div><span>음력 날짜 (대략)</span><strong id="r1l" class="k">-</strong></div>
+      </div>
+      <div class="tip" id="r1o">-</div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <div class="ctrl">
+      <button class="btn go" id="p1">▶ 재생</button>
+      <div class="seg" id="sp1"><button data-v="1">느리게</button><button data-v="3" class="on">보통</button><button data-v="8">빠르게</button></div>
+      <div class="seg" id="jump"><button data-e="0">삭</button><button data-e="45">초승달</button><button data-e="90">상현달</button><button data-e="180">보름달</button><button data-e="270">하현달</button><button data-e="315">그믐달</button></div>
+    </div>
+    <div class="range"><span>삭부터</span><input type="range" id="d1" min="0" max="29.5" step="0.1" value="0"><b id="d1b">0.0일</b></div>
+  </div>
+  <div class="ask">
+    <h3>탐구 질문</h3>
+    <ol>
+      <li>달을 한 바퀴 돌려 보세요. 달의 밝은 쪽(햇빛을 받는 반쪽)은 바뀌나요? 그런데 왜 우리 눈에 보이는 모양은 바뀔까요?</li>
+      <li>상현달일 때 달은 지구 위 어느 시각 쪽 하늘에 있나요? 그래서 상현달은 언제, 어느 하늘에서 잘 보일까요?</li>
+      <li>삭에서 상현달, 보름달, 하현달까지는 각각 약 며칠씩 걸리나요?</li>
+    </ol>
+  </div>
+</section>
+
+<section id="m2" hidden>
+  <div class="grid">
+    <div class="card">
+      <h2 id="h3">옆에서 본 태양 · 달 · 지구 <small>크기와 거리는 실제와 다름</small></h2>
+      <canvas id="c3"></canvas>
+      <div class="ctrl">
+        <div class="seg" id="kind"><button data-v="solar" class="on">일식</button><button data-v="lunar">월식</button></div>
+        <button class="btn go" id="p2">▶ 달 지나가게 하기</button>
+      </div>
+    </div>
+    <div class="card">
+      <h2 id="h4">지구에서 본 하늘 <small id="sub4">관측자 위치에서 본 태양</small></h2>
+      <canvas id="c4"></canvas>
+      <div class="read">
+        <div><span>배열</span><strong id="r2a">태양-달-지구</strong></div>
+        <div><span>달의 위상</span><strong id="r2p" class="k">삭</strong></div>
+        <div><span>결과</span><strong id="r2r" class="s">-</strong></div>
+        <div><span>가려진 비율</span><strong id="r2c" class="e">-</strong></div>
+      </div>
+    </div>
+  </div>
+  <div class="card" style="margin-top:16px">
+    <div class="range"><span>달의 위치</span><input type="range" id="my" min="-1" max="1" step="0.01" value="0.15"><b id="myb">위쪽</b></div>
+    <div class="range" id="obRow"><span>관측자 위치</span><input type="range" id="ob" min="-0.85" max="0.85" step="0.01" value="0"><b id="obb">가운데</b></div>
+    <div class="tip"><b>매달 삭과 망이 오는데 왜 일식과 월식은 가끔만 일어날까?</b> 달의 공전 궤도는 지구의 공전 궤도보다 약 5° 기울어져 있어서, 삭이나 망일 때도 달이 대개 일직선보다 조금 위나 아래로 비껴 지나갑니다. '달의 위치'를 위아래로 옮겨 확인해 보세요.</div>
+  </div>
+  <div class="ask">
+    <h3>탐구 질문</h3>
+    <ol>
+      <li>일식에서 관측자를 본그림자, 반그림자, 그림자 밖으로 옮겨 보세요. 태양은 각각 어떻게 보이나요?</li>
+      <li>일식이 일어날 때 달의 위상은 무엇인가요? 월식이 일어날 때는요?</li>
+      <li>월식은 밤인 지역 어디서나 볼 수 있지만 개기일식은 좁은 지역에서만 볼 수 있습니다. 그림자 크기를 비교해 까닭을 설명해 보세요.</li>
+    </ol>
+  </div>
+</section>
+
+<p class="note">달의 모양은 우리나라(북반구)에서 본 모습입니다. 보이는 시각과 방향은 대략적인 값이며, 그림 속 크기와 거리는 이해하기 쉽게 바꾸었습니다.</p>
+</div></main>
+
+<script>
+{
+const R = Math.PI / 180, TAU = Math.PI * 2, MONTH = 29.53;
+const C = {sun: '#ffc14d', east: '#ff7a5c', sky: '#79b0ff', ink: '#eef1fa', mute: '#a9b2cc', lit: '#efeadb', dark: '#2b2f3d', earth: '#2a6fd1', red: '#b9533a'};
+const $ = id => document.getElementById(id);
+const cl = (x, a = 0, b = 1) => Math.max(a, Math.min(b, x));
+let dirty = true;
+
+function setup(cv, ratio) {
+  const o = {cv, x: cv.getContext('2d'), w: 0, h: 0};
+  const fit = () => { const w = cv.clientWidth, h = Math.round(w * ratio), d = devicePixelRatio || 1; cv.style.height = h + 'px'; cv.width = w * d; cv.height = h * d; o.x.setTransform(d, 0, 0, d, 0, 0); o.w = w; o.h = h; dirty = true; };
+  const ro = new ResizeObserver(fit); ro.observe(cv); fit(); return o;
+}
+function txt(x, s, px, py, size, col, al = 'center', bold = true) { x.font = `${bold ? 700 : 400} ${size}px "IBM Plex Sans KR", sans-serif`; x.fillStyle = col; x.textAlign = al; x.textBaseline = 'middle'; x.fillText(s, px, py); }
+function arrow(x, x1, y1, x2, y2, col, w = 2.5, hs = 10) {
+  const a = Math.atan2(y2 - y1, x2 - x1); x.strokeStyle = x.fillStyle = col; x.lineWidth = w;
+  x.beginPath(); x.moveTo(x1, y1); x.lineTo(x2 - Math.cos(a) * hs * 0.6, y2 - Math.sin(a) * hs * 0.6); x.stroke();
+  x.beginPath(); x.moveTo(x2, y2); x.lineTo(x2 - hs * Math.cos(a - 0.45), y2 - hs * Math.sin(a - 0.45)); x.lineTo(x2 - hs * Math.cos(a + 0.45), y2 - hs * Math.sin(a + 0.45)); x.fill();
+}
+function sunDisc(x, px, py, r) {
+  const g = x.createRadialGradient(px, py, r * 0.3, px, py, r * 2.2); g.addColorStop(0, 'rgba(255,193,77,.5)'); g.addColorStop(1, 'rgba(255,193,77,0)');
+  x.fillStyle = g; x.beginPath(); x.arc(px, py, r * 2.2, 0, TAU); x.fill();
+  x.fillStyle = C.sun; x.beginPath(); x.arc(px, py, r, 0, TAU); x.fill();
+}
+function stars(x, w, h, n = 90) { let s = 7; const r = () => (s = (s * 16807) % 2147483647) / 2147483647; for (let i = 0; i < n; i++) { x.fillStyle = `rgba(255,255,255,${0.2 + r() * 0.5})`; x.beginPath(); x.arc(r() * w, r() * h, 0.6 + r() * 1.1, 0, TAU); x.fill(); } }
+/* moon as seen from the northern hemisphere; e = elongation east of the sun (0 new, 90 first quarter, 180 full) */
+function phase(x, px, py, r, e) {
+  e = ((e % 360) + 360) % 360;
+  x.fillStyle = C.dark; x.beginPath(); x.arc(px, py, r, 0, TAU); x.fill();
+  const wax = e < 180, k = wax ? Math.cos(e * R) : -Math.cos(e * R), n = 48;
+  x.fillStyle = C.lit; x.beginPath();
+  for (let i = 0; i <= n; i++) { const y = -r + 2 * r * i / n, l = Math.sqrt(Math.max(0, r * r - y * y)); x.lineTo(px + (wax ? l : -l), py + y); }
+  for (let i = n; i >= 0; i--) { const y = -r + 2 * r * i / n, l = Math.sqrt(Math.max(0, r * r - y * y)); x.lineTo(px + k * l, py + y); }
+  x.closePath(); x.fill();
+}
+/* area of overlap of two circles as a fraction of the first */
+function overlap(r1, r2, d) {
+  if (d >= r1 + r2) return 0;
+  if (d <= Math.abs(r2 - r1)) return r2 >= r1 ? 1 : (r2 * r2) / (r1 * r1);
+  const a = r1 * r1 * Math.acos((d * d + r1 * r1 - r2 * r2) / (2 * d * r1)), b = r2 * r2 * Math.acos((d * d + r2 * r2 - r1 * r1) / (2 * d * r2)), c = 0.5 * Math.sqrt((-d + r1 + r2) * (d + r1 - r2) * (d - r1 + r2) * (d + r1 + r2));
+  return (a + b - c) / (Math.PI * r1 * r1);
+}
+
+/* ---------------- tab 1: phases ---------------- */
+const PH = [
+  [0, 12, '삭', '음력 1일', '태양과 같은 쪽에 있어 밝은 면이 지구를 등지고 있습니다. 해와 함께 뜨고 지므로 볼 수 없습니다.'],
+  [12, 70, '초승달', '음력 2~3일', '오른쪽이 가늘게 밝습니다. 해가 진 직후 서쪽 하늘에서 잠깐 보입니다.'],
+  [70, 110, '상현달', '음력 7~8일', '오른쪽 절반이 밝습니다. 해 질 무렵 남쪽 하늘에 보이고, 자정 무렵 서쪽으로 집니다.'],
+  [110, 165, '상현달 → 보름달', '음력 9~13일', '점점 차오르는 중입니다. 저녁에 남동쪽 하늘에서 보이기 시작합니다.'],
+  [165, 195, '보름달 (망)', '음력 15일', '태양 반대쪽에 있어 밝은 면 전체가 보입니다. 해 질 무렵 동쪽에서 떠서 밤새 보이다가 새벽에 서쪽으로 집니다.'],
+  [195, 250, '보름달 → 하현달', '음력 17~21일', '왼쪽부터 기울어 갑니다. 밤늦게 떠서 새벽까지 보입니다.'],
+  [250, 290, '하현달', '음력 22~23일', '왼쪽 절반이 밝습니다. 자정 무렵 동쪽에서 떠서 새벽에 남쪽 하늘에 보입니다.'],
+  [290, 348, '그믐달', '음력 27~28일', '왼쪽이 가늘게 밝습니다. 해 뜨기 직전 새벽 동쪽 하늘에서 잠깐 보입니다.'],
+  [348, 361, '삭', '음력 1일', '태양과 같은 쪽에 있어 밝은 면이 지구를 등지고 있습니다. 해와 함께 뜨고 지므로 볼 수 없습니다.']
+];
+const phInfo = e => PH.find(p => e >= p[0] && e < p[1]);
+const o1 = setup($('c1'), 0.82), o2 = setup($('c2'), 0.82);
+const s1 = {e: 25, play: false, sp: 3, face: true, clock: true, drag: false};
+
+function geo1() { const {w, h} = o1, ex = w * 0.56, ey = h * 0.5, Ro = Math.min(w * 0.36, h * 0.38); return {ex, ey, Ro}; }
+function drawOrbit() {
+  const {x, w, h} = o1, {ex, ey, Ro} = geo1(), Re = Ro * 0.2, rm = Math.max(12, Ro * 0.1);
+  x.fillStyle = '#08101f'; x.fillRect(0, 0, w, h); stars(x, w, h, 60);
+  sunDisc(x, -h * 0.1, ey, h * 0.2); txt(x, '햇빛', 34, 26, 14, C.sun);
+  x.strokeStyle = 'rgba(255,193,77,.22)'; x.lineWidth = 1.5;
+  for (let k = -4; k <= 4; k++) { if (!k) continue; x.beginPath(); x.moveTo(h * 0.14, ey + k * Ro * 0.22); x.lineTo(w - 10, ey + k * Ro * 0.22); x.stroke(); }
+  x.setLineDash([5, 6]); x.strokeStyle = 'rgba(255,255,255,.3)'; x.lineWidth = 1.2; x.beginPath(); x.arc(ex, ey, Ro, 0, TAU); x.stroke(); x.setLineDash([]);
+  // earth with day / night
+  x.fillStyle = C.earth; x.beginPath(); x.arc(ex, ey, Re, 0, TAU); x.fill();
+  x.fillStyle = 'rgba(2,6,20,.65)'; x.beginPath(); x.arc(ex, ey, Re, -Math.PI / 2, Math.PI / 2); x.fill();
+  txt(x, '지구', ex, ey, 13, C.ink);
+  if (s1.clock) { [[180, '정오'], [270, '저녁'], [0, '자정'], [90, '새벽']].forEach(([a, n]) => { const px = ex + (Re + 20) * Math.cos(a * R), py = ey - (Re + 20) * Math.sin(a * R); txt(x, n, px, py, 13, a === 180 ? C.sun : C.mute); }); }
+  const phi = (180 + s1.e) * R, mx = ex + Ro * Math.cos(phi), my = ey - Ro * Math.sin(phi);
+  // direction of orbit
+  const a1 = phi + 0.22, a2 = phi + 0.55, ra = Ro + 22;
+  x.strokeStyle = C.east; x.lineWidth = 3; x.beginPath(); x.arc(ex, ey, ra, -a1, -a2 + 0.05, true); x.stroke();
+  arrow(x, ex + ra * Math.cos(a2 - 0.06), ey - ra * Math.sin(a2 - 0.06), ex + ra * Math.cos(a2), ey - ra * Math.sin(a2), C.east, 3, 10);
+  // moon: sun-facing half lit
+  x.fillStyle = C.dark; x.beginPath(); x.arc(mx, my, rm, 0, TAU); x.fill();
+  x.fillStyle = C.lit; x.beginPath(); x.arc(mx, my, rm, Math.PI / 2, Math.PI * 1.5); x.closePath(); x.fill();
+  if (s1.face) {
+    const t = Math.atan2(ey - my, ex - mx);
+    x.strokeStyle = C.sky; x.lineWidth = 4; x.beginPath(); x.arc(mx, my, rm + 5, t - Math.PI / 2, t + Math.PI / 2); x.stroke();
+    x.setLineDash([4, 5]); x.lineWidth = 1.5; x.beginPath(); x.moveTo(ex, ey); x.lineTo(mx, my); x.stroke(); x.setLineDash([]);
+  }
+  x.strokeStyle = 'rgba(255,122,92,.9)'; x.lineWidth = 2; x.beginPath(); x.arc(mx, my, rm + 11, 0, TAU); x.stroke();
+  txt(x, '달', mx + (mx - ex) / Ro * (rm + 26), my + (my - ey) / Ro * (rm + 26), 14, C.ink);
+  if (s1.face) txt(x, '파란 테두리 = 지구에서 보이는 쪽', 12, h - 16, 13, C.sky, 'left', false);
+}
+function drawView() {
+  const {x, w, h} = o2, info = phInfo(s1.e);
+  // sky colour from rough time when the moon is high: lighter for new-moon side
+  x.fillStyle = '#0a1330'; x.fillRect(0, 0, w, h); stars(x, w, h, 70);
+  const r = Math.min(w, h) * 0.3;
+  phase(x, w / 2, h * 0.46, r, s1.e);
+  if (s1.e < 12 || s1.e > 348) txt(x, '(보이지 않음)', w / 2, h * 0.46, 16, C.mute);
+  txt(x, info[2], w / 2, h * 0.88, 22, C.sun);
+}
+function draw1() {
+  drawOrbit(); drawView();
+  const info = phInfo(s1.e), d = s1.e / 360 * MONTH;
+  $('r1n').textContent = info[2]; $('r1d').textContent = d.toFixed(1) + '일'; $('r1l').textContent = info[3]; $('r1o').textContent = info[4];
+  $('d1').value = d.toFixed(1); $('d1b').textContent = d.toFixed(1) + '일';
+}
+function dragTo(ev) {
+  const b = o1.cv.getBoundingClientRect(), {ex, ey} = geo1(), px = ev.clientX - b.left, py = ev.clientY - b.top;
+  const a = Math.atan2(-(py - ey), px - ex) / R; s1.e = ((a - 180) % 360 + 360) % 360; dirty = true;
+}
+o1.cv.addEventListener('pointerdown', ev => { s1.drag = true; s1.play = false; $('p1').textContent = '▶ 재생'; o1.cv.setPointerCapture(ev.pointerId); dragTo(ev); });
+o1.cv.addEventListener('pointermove', ev => { if (s1.drag) dragTo(ev); });
+o1.cv.addEventListener('pointerup', () => { s1.drag = false; });
+o1.cv.addEventListener('pointercancel', () => { s1.drag = false; });
+
+/* ---------------- tab 2: eclipses ---------------- */
+const o3 = setup($('c3'), 0.62), o4 = setup($('c4'), 0.62);
+const s2 = {kind: 'solar', my: 0.15, ob: 0, play: false, dir: 1};
+function solarGeo() {
+  const {w, h} = o3, cy = h / 2, Re = h * 0.22, ex = w * 0.82, mx = w * 0.45, rm = Re * 0.16, PW = Re * 0.85, UW = Re * 0.035;
+  const my = cy + s2.my * Re * 1.25, oy = cy + s2.ob * Re, ox = ex - Math.sqrt(Re * Re - (oy - cy) ** 2);
+  return {cy, Re, ex, mx, rm, PW, UW, my, oy, ox};
+}
+function drawSolar() {
+  const {x, w, h} = o3, g = solarGeo();
+  x.fillStyle = '#08101f'; x.fillRect(0, 0, w, h); stars(x, w, h, 50);
+  sunDisc(x, -h * 0.18, g.cy, h * 0.42); txt(x, '태양', 34, h - 20, 15, C.sun);
+  // penumbra & umbra cones
+  x.fillStyle = 'rgba(140,150,190,.22)'; x.beginPath(); x.moveTo(g.mx, g.my - g.rm); x.lineTo(g.ex, g.my - g.PW); x.lineTo(g.ex, g.my + g.PW); x.lineTo(g.mx, g.my + g.rm); x.closePath(); x.fill();
+  x.fillStyle = C.earth; x.beginPath(); x.arc(g.ex, g.cy, g.Re, 0, TAU); x.fill();
+  x.fillStyle = 'rgba(2,6,20,.65)'; x.beginPath(); x.arc(g.ex, g.cy, g.Re, -Math.PI / 2, Math.PI / 2); x.fill();
+  x.save(); x.beginPath(); x.arc(g.ex, g.cy, g.Re, 0, TAU); x.clip();
+  x.fillStyle = 'rgba(0,0,0,.22)'; x.fillRect(g.ex - g.Re, g.my - g.PW, g.Re * 2, g.PW * 2); x.restore();
+  const tipx = g.ex - Math.sqrt(Math.max(0, g.Re * g.Re - (g.my - g.cy) ** 2));
+  x.fillStyle = 'rgba(0,0,0,.8)'; x.beginPath(); x.moveTo(g.mx, g.my - g.rm); x.lineTo(tipx, g.my - g.UW); x.lineTo(tipx, g.my + g.UW); x.lineTo(g.mx, g.my + g.rm); x.closePath(); x.fill();
+  // moon
+  x.fillStyle = C.dark; x.beginPath(); x.arc(g.mx, g.my, g.rm, 0, TAU); x.fill();
+  x.fillStyle = C.lit; x.beginPath(); x.arc(g.mx, g.my, g.rm, Math.PI / 2, Math.PI * 1.5); x.closePath(); x.fill();
+  txt(x, '달', g.mx, g.my - g.rm - 16, 14, C.ink);
+  txt(x, '지구', g.ex + g.Re * 0.45, g.cy + g.Re + 18, 14, C.ink);
+  txt(x, '본그림자', g.mx + (g.ex - g.mx) * 0.5, g.my - g.rm * 1.9, 13, C.mute);
+  txt(x, '반그림자', g.mx + (g.ex - g.mx) * 0.72, g.my + g.PW * 0.62 + 10, 13, C.mute);
+  // observer
+  x.fillStyle = C.east; x.beginPath(); x.arc(g.ox, g.oy, 6, 0, TAU); x.fill();
+  x.strokeStyle = '#fff'; x.lineWidth = 1.5; x.stroke();
+  txt(x, '관측자', g.ox - 34, g.oy, 13, C.east);
+}
+function solarState() {
+  const g = solarGeo(), Rs = 1, Rm = 1.1, d = Math.abs(g.my - g.oy) / g.PW * (Rs + Rm);
+  const cov = overlap(Rs, Rm, d), res = d <= Rm - Rs + 1e-6 ? '개기일식' : d < Rs + Rm ? '부분일식' : '일어나지 않음';
+  return {d, cov, res, Rm, near: Math.abs(g.my - g.cy) < g.Re};
+}
+function drawSolarSky() {
+  const {x, w, h} = o4, st = solarState(), dk = st.cov;
+  const c0 = [70, 130, 200], c1 = [6, 10, 26], col = c0.map((v, i) => Math.round(v + (c1[i] - v) * dk ** 3));
+  x.fillStyle = `rgb(${col})`; x.fillRect(0, 0, w, h);
+  if (dk > 0.97) stars(x, w, h, 60);
+  const r = Math.min(w, h) * 0.24, cx = w / 2, cy = h * 0.47;
+  if (st.res === '개기일식') { for (let k = 8; k > 0; k--) { x.fillStyle = 'rgba(240,240,255,.07)'; x.beginPath(); x.arc(cx, cy, r * (1 + k * 0.09), 0, TAU); x.fill(); } }
+  x.fillStyle = C.sun; x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.fill();
+  const g = solarGeo(), sign = g.my - g.oy >= 0 ? 1 : -1;
+  x.fillStyle = '#0b0f1c'; x.beginPath(); x.arc(cx, cy + sign * st.d * r, r * st.Rm, 0, TAU); x.fill();
+  txt(x, st.res === '개기일식' ? '코로나가 보여요' : '', cx, h * 0.9, 16, C.ink);
+  return st;
+}
+function lunarGeo() {
+  const {w, h} = o3, cy = h / 2, Re = h * 0.2, ex = w * 0.4, mx = w * 0.84, rm = Re * 0.24, U = rm * 2.7, P = rm * 4.7;
+  return {cy, Re, ex, mx, rm, U, P, my: cy + s2.my * P * 1.2};
+}
+function drawLunar() {
+  const {x, w, h} = o3, g = lunarGeo();
+  x.fillStyle = '#08101f'; x.fillRect(0, 0, w, h); stars(x, w, h, 50);
+  sunDisc(x, -h * 0.2, g.cy, h * 0.4); txt(x, '태양', 34, h - 20, 15, C.sun);
+  const k = (w - g.ex) / (g.mx - g.ex);
+  x.fillStyle = 'rgba(140,150,190,.2)'; x.beginPath(); x.moveTo(g.ex, g.cy - g.Re); x.lineTo(w, g.cy - (g.Re + (g.P - g.Re) * k)); x.lineTo(w, g.cy + (g.Re + (g.P - g.Re) * k)); x.lineTo(g.ex, g.cy + g.Re); x.closePath(); x.fill();
+  x.fillStyle = 'rgba(0,0,0,.75)'; x.beginPath(); x.moveTo(g.ex, g.cy - g.Re); x.lineTo(w, g.cy - (g.Re + (g.U - g.Re) * k)); x.lineTo(w, g.cy + (g.Re + (g.U - g.Re) * k)); x.lineTo(g.ex, g.cy + g.Re); x.closePath(); x.fill();
+  x.fillStyle = C.earth; x.beginPath(); x.arc(g.ex, g.cy, g.Re, 0, TAU); x.fill();
+  x.fillStyle = 'rgba(2,6,20,.65)'; x.beginPath(); x.arc(g.ex, g.cy, g.Re, -Math.PI / 2, Math.PI / 2); x.fill();
+  txt(x, '지구', g.ex, g.cy + g.Re + 18, 14, C.ink);
+  const st = lunarState();
+  x.fillStyle = st.res === '개기월식' ? C.red : st.res === '부분월식' ? '#c9a27e' : C.lit;
+  x.beginPath(); x.arc(g.mx, g.my, g.rm, 0, TAU); x.fill();
+  txt(x, '달', g.mx, g.my - g.rm - 16, 14, C.ink);
+  txt(x, '본그림자', g.mx - g.rm - 50, g.cy, 13, C.mute);
+  txt(x, '반그림자', g.mx - g.rm - 50, g.cy - g.P * 0.82, 13, C.mute);
+}
+function lunarState() {
+  const g = lunarGeo(), d = Math.abs(g.my - g.cy);
+  const cov = overlap(g.rm, g.U, d);
+  const res = d + g.rm <= g.U ? '개기월식' : d < g.U + g.rm ? '부분월식' : d < g.P + g.rm ? '반영식 (거의 티 안 남)' : '일어나지 않음';
+  return {d, cov, res};
+}
+function drawLunarSky() {
+  const {x, w, h} = o4, g = lunarGeo(), st = lunarState();
+  x.fillStyle = '#060b1c'; x.fillRect(0, 0, w, h); stars(x, w, h, 80);
+  const r = Math.min(w, h) * 0.24, cx = w / 2, cy = h * 0.47, k = r / g.rm, off = (g.cy - g.my) * k;
+  x.save(); x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.clip();
+  x.fillStyle = C.lit; x.fillRect(cx - r, cy - r, 2 * r, 2 * r);
+  x.fillStyle = 'rgba(0,0,0,.25)'; x.beginPath(); x.arc(cx, cy + off, g.P * k, 0, TAU); x.fill();
+  x.fillStyle = C.red; x.beginPath(); x.arc(cx, cy + off, g.U * k, 0, TAU); x.fill();
+  x.restore();
+  txt(x, st.res === '개기월식' ? '달 전체가 붉게 보여요' : '', cx, h * 0.9, 16, C.ink);
+  return st;
+}
+function draw2() {
+  const sol = s2.kind === 'solar';
+  if (sol) drawSolar(); else drawLunar();
+  const st = sol ? drawSolarSky() : drawLunarSky();
+  $('r2a').textContent = sol ? '태양-달-지구' : '태양-지구-달'; $('r2p').textContent = sol ? '삭' : '망 (보름달)';
+  $('r2r').textContent = st.res; $('r2c').textContent = Math.round(st.cov * 100) + '%';
+  $('sub4').textContent = sol ? '관측자 위치에서 본 태양' : '밤인 지역 어디서나 같은 모습';
+  $('obRow').hidden = !sol;
+  $('my').value = s2.my; $('myb').textContent = Math.abs(s2.my) < 0.05 ? '일직선' : s2.my < 0 ? '위쪽' : '아래쪽';
+  $('obb').textContent = Math.abs(s2.ob) < 0.05 ? '가운데' : s2.ob < 0 ? '북쪽' : '남쪽';
+}
+
+/* ---------------- controls ---------------- */
+function seg(id, fn) { $(id).addEventListener('click', ev => { const b = ev.target.closest('button'); if (!b) return; if (id !== 'jump') for (const k of $(id).children) k.classList.toggle('on', k === b); fn(b.dataset); dirty = true; }); }
+seg('sp1', d => s1.sp = +d.v);
+seg('jump', d => { s1.e = +d.e; s1.play = false; $('p1').textContent = '▶ 재생'; });
+seg('kind', d => { s2.kind = d.v; });
+$('p1').onclick = () => { s1.play = !s1.play; $('p1').textContent = s1.play ? '❚❚ 멈춤' : '▶ 재생'; };
+$('p2').onclick = () => { s2.play = !s2.play; if (s2.play && Math.abs(s2.my) > 0.95) { s2.my = -1; s2.dir = 1; } $('p2').textContent = s2.play ? '❚❚ 멈춤' : '▶ 달 지나가게 하기'; };
+$('d1').oninput = ev => { s1.e = +ev.target.value / MONTH * 360; dirty = true; };
+$('face').onchange = ev => { s1.face = ev.target.checked; dirty = true; };
+$('clock').onchange = ev => { s1.clock = ev.target.checked; dirty = true; };
+$('my').oninput = ev => { s2.my = +ev.target.value; dirty = true; };
+$('ob').oninput = ev => { s2.ob = +ev.target.value; dirty = true; };
+
+function route() {
+  const m = location.hash === '#eclipse' ? 'eclipse' : 'phase';
+  $('m1').hidden = m !== 'phase'; $('m2').hidden = m !== 'eclipse';
+  $('tab-phase').setAttribute('aria-selected', m === 'phase'); $('tab-eclipse').setAttribute('aria-selected', m === 'eclipse');
+  dirty = true;
+}
+$('tab-phase').onclick = () => { location.hash = 'phase'; };
+$('tab-eclipse').onclick = () => { location.hash = 'eclipse'; };
+addEventListener('hashchange', route); route();
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.1, (now - last) / 1000); last = now;
+  if (s1.play && !$('m1').hidden) { s1.e = (s1.e + dt * s1.sp / MONTH * 360) % 360; dirty = true; }
+  if (s2.play && !$('m2').hidden) { s2.my += dt * 0.25 * s2.dir; if (s2.my > 1) { s2.my = 1; s2.play = false; $('p2').textContent = '▶ 달 지나가게 하기'; } dirty = true; }
+  if (dirty) { dirty = false; if (!$('m1').hidden) draw1(); else draw2(); }
+  requestAnimationFrame(loop);
+}
+document.fonts && document.fonts.ready.then(() => { dirty = true; });
+requestAnimationFrame(loop);
+}
+</script>
+</body>
+</html>
