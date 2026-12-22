@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>달의 운동 시뮬레이터</title>
-<meta name="claude:search" content="달의 위상 변화와 일식, 월식을 직접 조작하며 관찰하는 과학 시뮬레이터입니다. 위에서 본 달의 공전 궤도에서 달을 끌어 옮기면 우리나라에서 본 달의 모양과 보이는 시각이 바뀌고, 옆에서 본 태양·달·지구 배열에서 달의 위치를 바꾸며 개기일식, 부분일식, 개기월식을 확인합니다. 중학교 과학 수업용 천체 시뮬레이션입니다.">
+<meta name="claude:search" content="달의 위상 변화와 일식, 월식을 직접 조작하며 관찰하는 과학 시뮬레이터입니다. 위에서 본 달의 공전 궤도에서 달을 끌어 옮기면 우리나라에서 본 달의 모양과 보이는 시각이 바뀌고, 위에서 본 태양·달·지구 배열에서 달을 반시계 방향으로 지나가게 하며 개기일식, 부분일식, 개기월식을 확인합니다. 중학교 과학 수업용 천체 시뮬레이션입니다.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+KR:wght@400;600;700&display=swap" rel="stylesheet">
@@ -119,7 +119,7 @@ label.chk input{width:20px;height:20px;accent-color:var(--sun)}
 <section id="m2" hidden>
   <div class="grid">
     <div class="card">
-      <h2 id="h3">옆에서 본 태양 · 달 · 지구 <small>크기와 거리는 실제와 다름</small></h2>
+      <h2 id="h3">북극 위에서 본 태양 · 달 · 지구 <small>달은 반시계 방향으로 공전 · 크기와 거리는 실제와 다름</small></h2>
       <canvas id="c3"></canvas>
       <div class="ctrl">
         <div class="seg" id="kind"><button data-v="solar" class="on">일식</button><button data-v="lunar">월식</button></div>
@@ -138,9 +138,9 @@ label.chk input{width:20px;height:20px;accent-color:var(--sun)}
     </div>
   </div>
   <div class="card" style="margin-top:16px">
-    <div class="range"><span>달의 위치</span><input type="range" id="my" min="-1" max="1" step="0.01" value="0.15"><b id="myb">위쪽</b></div>
+    <div class="range"><span>달의 위치</span><input type="range" id="my" min="-1" max="1" step="0.01" value="0.15"><b id="myb">일직선 후</b></div>
     <div class="range" id="obRow"><span>관측자 위치</span><input type="range" id="ob" min="-0.85" max="0.85" step="0.01" value="0"><b id="obb">가운데</b></div>
-    <div class="tip"><b>매달 삭과 망이 오는데 왜 일식과 월식은 가끔만 일어날까?</b> 달의 공전 궤도는 지구의 공전 궤도보다 약 5° 기울어져 있어서, 삭이나 망일 때도 달이 대개 일직선보다 조금 위나 아래로 비껴 지나갑니다. '달의 위치'를 위아래로 옮겨 확인해 보세요.</div>
+    <div class="tip"><b>매달 삭과 망이 오는데 왜 일식과 월식은 가끔만 일어날까?</b> 달의 공전 궤도는 지구의 공전 궤도보다 약 5° 기울어져 있어서, 삭이나 망일 때도 달이 대개 지구 그림자(또는 태양 앞)의 위나 아래로 비껴 지나갑니다. 이 그림은 달이 정확히 궤도면을 지날 때, 곧 일식·월식이 일어나는 때를 보여 줍니다.</div>
   </div>
   <div class="ask">
     <h3>탐구 질문</h3>
@@ -292,6 +292,8 @@ function drawSolar() {
   x.fillStyle = C.dark; x.beginPath(); x.arc(g.mx, g.my, g.rm, 0, TAU); x.fill();
   x.fillStyle = C.lit; x.beginPath(); x.arc(g.mx, g.my, g.rm, Math.PI / 2, Math.PI * 1.5); x.closePath(); x.fill();
   txt(x, '달', g.mx, g.my - g.rm - 16, 14, C.ink);
+  arrow(x, g.mx - g.rm - 16, g.my - 18, g.mx - g.rm - 16, g.my + 22, C.east, 2.5, 9);
+  txt(x, '공전 방향', g.mx - g.rm - 22, g.my + 38, 13, C.east, 'right', true);
   txt(x, '지구', g.ex + g.Re * 0.45, g.cy + g.Re + 18, 14, C.ink);
   txt(x, '본그림자', g.mx + (g.ex - g.mx) * 0.5, g.my - g.rm * 1.9, 13, C.mute);
   txt(x, '반그림자', g.mx + (g.ex - g.mx) * 0.72, g.my + g.PW * 0.62 + 10, 13, C.mute);
@@ -314,13 +316,13 @@ function drawSolarSky() {
   if (st.res === '개기일식') { for (let k = 8; k > 0; k--) { x.fillStyle = 'rgba(240,240,255,.07)'; x.beginPath(); x.arc(cx, cy, r * (1 + k * 0.09), 0, TAU); x.fill(); } }
   x.fillStyle = C.sun; x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.fill();
   const g = solarGeo(), sign = g.my - g.oy >= 0 ? 1 : -1;
-  x.fillStyle = '#0b0f1c'; x.beginPath(); x.arc(cx, cy + sign * st.d * r, r * st.Rm, 0, TAU); x.fill();
+  x.fillStyle = '#0b0f1c'; x.beginPath(); x.arc(cx - sign * st.d * r, cy, r * st.Rm, 0, TAU); x.fill();
   txt(x, st.res === '개기일식' ? '코로나가 보여요' : '', cx, h * 0.9, 16, C.ink);
   return st;
 }
 function lunarGeo() {
   const {w, h} = o3, cy = h / 2, Re = h * 0.2, ex = w * 0.4, mx = w * 0.84, rm = Re * 0.24, U = rm * 2.7, P = rm * 4.7;
-  return {cy, Re, ex, mx, rm, U, P, my: cy + s2.my * P * 1.2};
+  return {cy, Re, ex, mx, rm, U, P, my: cy - s2.my * P * 1.2};
 }
 function drawLunar() {
   const {x, w, h} = o3, g = lunarGeo();
@@ -336,6 +338,8 @@ function drawLunar() {
   x.fillStyle = st.res === '개기월식' ? C.red : st.res === '부분월식' ? '#c9a27e' : C.lit;
   x.beginPath(); x.arc(g.mx, g.my, g.rm, 0, TAU); x.fill();
   txt(x, '달', g.mx, g.my - g.rm - 16, 14, C.ink);
+  arrow(x, g.mx + g.rm + 16, g.my + 18, g.mx + g.rm + 16, g.my - 22, C.east, 2.5, 9);
+  txt(x, '공전', g.mx + g.rm + 16, g.my + 34, 13, C.east);
   txt(x, '본그림자', g.mx - g.rm - 50, g.cy, 13, C.mute);
   txt(x, '반그림자', g.mx - g.rm - 50, g.cy - g.P * 0.82, 13, C.mute);
 }
@@ -351,8 +355,8 @@ function drawLunarSky() {
   const r = Math.min(w, h) * 0.24, cx = w / 2, cy = h * 0.47, k = r / g.rm, off = (g.cy - g.my) * k;
   x.save(); x.beginPath(); x.arc(cx, cy, r, 0, TAU); x.clip();
   x.fillStyle = C.lit; x.fillRect(cx - r, cy - r, 2 * r, 2 * r);
-  x.fillStyle = 'rgba(0,0,0,.25)'; x.beginPath(); x.arc(cx, cy + off, g.P * k, 0, TAU); x.fill();
-  x.fillStyle = C.red; x.beginPath(); x.arc(cx, cy + off, g.U * k, 0, TAU); x.fill();
+  x.fillStyle = 'rgba(0,0,0,.25)'; x.beginPath(); x.arc(cx + off, cy, g.P * k, 0, TAU); x.fill();
+  x.fillStyle = C.red; x.beginPath(); x.arc(cx + off, cy, g.U * k, 0, TAU); x.fill();
   x.restore();
   txt(x, st.res === '개기월식' ? '달 전체가 붉게 보여요' : '', cx, h * 0.9, 16, C.ink);
   return st;
@@ -365,8 +369,8 @@ function draw2() {
   $('r2r').textContent = st.res; $('r2c').textContent = Math.round(st.cov * 100) + '%';
   $('sub4').textContent = sol ? '관측자 위치에서 본 태양' : '밤인 지역 어디서나 같은 모습';
   $('obRow').hidden = !sol;
-  $('my').value = s2.my; $('myb').textContent = Math.abs(s2.my) < 0.05 ? '일직선' : s2.my < 0 ? '위쪽' : '아래쪽';
-  $('obb').textContent = Math.abs(s2.ob) < 0.05 ? '가운데' : s2.ob < 0 ? '북쪽' : '남쪽';
+  $('my').value = s2.my; $('myb').textContent = Math.abs(s2.my) < 0.05 ? '일직선' : s2.my < 0 ? '일직선 전' : '일직선 후';
+  $('obb').textContent = Math.abs(s2.ob) < 0.05 ? '정오인 곳' : s2.ob < 0 ? '오전인 곳' : '오후인 곳';
 }
 
 /* ---------------- controls ---------------- */
@@ -375,7 +379,7 @@ seg('sp1', d => s1.sp = +d.v);
 seg('jump', d => { s1.e = +d.e; s1.play = false; $('p1').textContent = '▶ 재생'; });
 seg('kind', d => { s2.kind = d.v; });
 $('p1').onclick = () => { s1.play = !s1.play; $('p1').textContent = s1.play ? '❚❚ 멈춤' : '▶ 재생'; };
-$('p2').onclick = () => { s2.play = !s2.play; if (s2.play && Math.abs(s2.my) > 0.95) { s2.my = -1; s2.dir = 1; } $('p2').textContent = s2.play ? '❚❚ 멈춤' : '▶ 달 지나가게 하기'; };
+$('p2').onclick = () => { s2.play = !s2.play; if (s2.play && s2.my > 0.95) { s2.my = -1; s2.dir = 1; } $('p2').textContent = s2.play ? '❚❚ 멈춤' : '▶ 달 지나가게 하기'; };
 $('d1').oninput = ev => { s1.e = +ev.target.value / MONTH * 360; dirty = true; };
 $('face').onchange = ev => { s1.face = ev.target.checked; dirty = true; };
 $('clock').onchange = ev => { s1.clock = ev.target.checked; dirty = true; };
